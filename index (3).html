@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1MISSA — Остров бесконечной паранойи</title>
+  <style>
+    :root {
+      --bg: #07070a;
+      --panel: #0e0e14;
+      --panel-2: #14141e;
+      --text: #ececf5;
+      --muted: #8f8fa6;
+      --accent: #e11d48;
+      --accent-2: #22d3ee;
+      --acid: #b7ff00;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* VHS scanlines & grain */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 900;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.03) 0px,
+        rgba(255, 255, 255, 0.03) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.45;
+    }
+
+    .glitch-text {
+      position: relative;
+      display: inline-block;
+      text-shadow: -2px 0 rgba(225, 29, 72, 0.75), 2px 0 rgba(34, 211, 238, 0.75);
+    }
+
+    .glitch-shake {
+      animation: glitchShake 0.6s steps(2, end) both;
+    }
+
+    @keyframes glitchShake {
+      0% { transform: translate(0, 0) skewX(0deg); filter: hue-rotate(0deg); }
+      20% { transform: translate(-7px, 2px) skewX(-6deg); filter: hue-rotate(90deg); }
+      40% { transform: translate(8px, -3px) skewX(7deg); filter: hue-rotate(180deg); }
+      60% { transform: translate(-5px, -2px) skewX(-4deg); filter: contrast(1.8); }
+      80% { transform: translate(6px, 2px) skewX(4deg); filter: hue-rotate(-90deg); }
+      100% { transform: translate(0, 0) skewX(0deg); filter: hue-rotate(0deg); }
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      background: rgba(7, 7, 10, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      font-size: 1rem;
+    }
+
+    .brand span { color: var(--accent); }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      position: relative;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      transition: 0.18s ease;
+    }
+
+    .nav-btn:hover, .nav-btn.active {
+      border-color: var(--accent);
+      background: rgba(225, 29, 72, 0.16);
+    }
+
+    .nav-btn.radio-btn {
+      border-color: var(--acid);
+      color: var(--acid);
+    }
+
+    .nav-btn.radio-btn.active {
+      background: var(--acid);
+      color: #07070a;
+      font-weight: 800;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-left: 6px;
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 20px 110px;
+    }
+
+    section { display: none; }
+    section.active { display: block; animation: fadeIn 0.25s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 32px;
+      align-items: center;
+    }
+
+    .cover-box {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      background: radial-gradient(circle at 30% 25%, #1d1d2b, #07070a 72%);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transition: transform 0.12s ease;
+    }
+
+    .q-mark {
+      font-size: clamp(6rem, 18vw, 12rem);
+      font-weight: 900;
+      line-height: 1;
+      color: var(--text);
+      text-shadow: -4px 0 var(--accent), 4px 0 var(--accent-2);
+    }
+
+    .cover-date {
+      margin-top: 12px;
+      font-size: 1.05rem;
+      letter-spacing: 0.22em;
+      color: var(--accent-2);
+    }
+
+    .hero-meta h1 {
+      font-size: clamp(2rem, 5vw, 3.3rem);
+      line-height: 1.05;
+      margin-bottom: 12px;
+    }
+
+    .hero-meta .artist {
+      color: var(--accent);
+      letter-spacing: 0.2em;
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+    }
+
+    .hero-meta p {
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 11px 16px;
+      cursor: pointer;
+      font-size: 0.86rem;
+      letter-spacing: 0.06em;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .section-title {
+      font-size: 1.6rem;
+      margin-bottom: 18px;
+      letter-spacing: 0.08em;
+    }
+
+    .tracklist {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+    }
+
+    .track {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 13px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .track:hover { border-color: var(--accent-2); }
+    .track .num { color: var(--muted); font-size: 0.8rem; }
+    .track .feat { color: var(--accent); font-size: 0.78rem; }
+
+    /* Fullscreen release takeover */
+    .release-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: #040407;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .release-overlay.open { display: flex; }
+
+    .release-date-big {
+      font-size: clamp(3rem, 12vw, 8.5rem);
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-shadow: -4px 0 var(--accent), 4px 0 var(--accent-2);
+    }
+
+    /* Games & Archive */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 18px;
+    }
+
+    .card h3 { margin-bottom: 8px; font-size: 1.05rem; }
+    .card p { color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin-bottom: 14px; }
+
+    /* News */
+    .news-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      background: rgba(225, 29, 72, 0.2);
+      border: 1px solid var(--accent);
+      color: #ff809a;
+      margin-bottom: 10px;
+    }
+
+    /* Promo teaser canvas */
+    .teaser-frame {
+      position: relative;
+      border: 1px solid var(--border);
+      background: #050508;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+    }
+
+    .teaser-frame canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Sharp Neon Vinyl Radio */
+    .radio-shell {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+      align-items: start;
+      background: linear-gradient(135deg, rgba(255, 0, 85, 0.08), rgba(0, 240, 255, 0.08));
+      border: 2px solid var(--accent-2);
+      padding: 24px;
+      position: relative;
+    }
+
+    .turntable {
+      position: relative;
+      background: #09090f;
+      border: 2px solid var(--acid);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .vinyl-wrap {
+      position: relative;
+      width: 240px;
+      height: 240px;
+    }
+
+    .vinyl {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background:
+        repeating-radial-gradient(circle at center, #0d0d12 0 3px, #1d1d29 4px 6px);
+      border: 3px solid #ff0055;
+      box-shadow: 0 0 28px rgba(0, 240, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: spinVinyl 4s linear infinite;
+      animation-play-state: paused;
+    }
+
+    .vinyl.playing { animation-play-state: running; }
+
+    @keyframes spinVinyl {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .vinyl-label {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, #ff0055, #b7ff00, #00f0ff, #ff0055);
+      color: #07070a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-align: center;
+      border: 2px solid #07070a;
+    }
+
+    .tonearm {
+      position: absolute;
+      top: -6px;
+      right: -12px;
+      width: 96px;
+      height: 8px;
+      background: linear-gradient(90deg, var(--acid), var(--accent-2));
+      transform-origin: 86px 4px;
+      transform: rotate(-28deg);
+      transition: transform 0.45s ease;
+      border-radius: 4px;
+    }
+
+    .tonearm.active { transform: rotate(14deg); }
+
+    .radio-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 410px;
+      overflow-y: auto;
+    }
+
+    .radio-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #0c0c13;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 0.84rem;
+    }
+
+    .radio-item.active {
+      border-color: var(--acid);
+      color: var(--acid);
+      background: rgba(183, 255, 0, 0.08);
+    }
+
+    /* Takeover modal for unread news */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 700;
+      background: rgba(4, 4, 8, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: min(680px, 100%);
+      background: var(--panel);
+      border: 2px solid var(--accent);
+      padding: 22px;
+    }
+
+    /* Floating ambient widget */
+    .ambient-widget {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 300;
+      background: rgba(12, 12, 18, 0.94);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 72px;
+      transform: translateX(-50%);
+      z-index: 800;
+      background: var(--panel-2);
+      border: 1px solid var(--accent-2);
+      padding: 10px 16px;
+      font-size: 0.84rem;
+      display: none;
+    }
+
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span>1MISSA</span> // ОСТРОВ БЕСКОНЕЧНОЙ ПАРАНОЙИ</div>
+    <nav>
+      <button class="nav-btn active" data-section="home">Главная</button>
+      <button class="nav-btn" data-section="tracklist">Треклист (20)</button>
+      <button class="nav-btn" data-section="teaser">Тизер</button>
+      <button class="nav-btn" data-section="games">Мини-игры</button>
+      <button class="nav-btn" data-section="news">Новости<span class="dot" id="nav-news-dot"></span></button>
+      <button class="nav-btn radio-btn" data-section="radio">Радио // ON</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section id="home" class="active">
+      <div class="hero">
+        <div class="cover-box" id="cover-3d" title="Нажмите для полноэкранной даты выхода">
+          <div class="q-mark">?</div>
+          <div class="cover-date glitch-date">XX.XX.2027</div>
+        </div>
+        <div class="hero-meta">
+          <div class="artist">1MISSA</div>
+          <h1>Остров бесконечной паранойи</h1>
+          <p>Засекреченный промо-архив альбома. Исследуйте 20 зашифрованных треков, проходите миссии с уровнями сложности и слушайте эфир внеальбомных записей.</p>
+          <div class="actions">
+            <button class="btn primary" id="open-release-btn">Дата выхода: <span class="glitch-date">XX.XX.2027</span></button>
+            <button class="btn" data-jump="teaser">▶ Промо-ролик</button>
+            <button class="btn" data-jump="radio">Открыть радио</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRACKLIST -->
+    <section id="tracklist">
+      <h2 class="section-title">Треклист — 20 композиций</h2>
+      <div class="tracklist" id="tracklist-grid"></div>
+    </section>
+
+    <!-- TEASER -->
+    <section id="teaser">
+      <h2 class="section-title">Промо-ролик — 1MISSA</h2>
+      <div class="teaser-frame">
+        <canvas id="teaser-canvas" width="960" height="540"></canvas>
+      </div>
+      <div class="actions" style="margin-top: 12px;">
+        <button class="btn primary" id="replay-teaser-btn">Перезапустить тизер</button>
+      </div>
+    </section>
+
+    <!-- GAMES -->
+    <section id="games">
+      <div class="toolbar">
+        <h2 class="section-title" style="margin:0;">Архивные миссии</h2>
+        <div class="actions">
+          <button class="btn diff-btn primary" data-diff="easy">Легкий</button>
+          <button class="btn diff-btn" data-diff="medium">Средний</button>
+          <button class="btn diff-btn" data-diff="nightmare">Кошмар</button>
+          <button class="btn" id="open-archive-btn">Секретный архив (<span id="secret-count">0</span>/4)</button>
+        </div>
+      </div>
+      <div class="grid-2" id="games-grid"></div>
+      <div class="card" id="game-arena" style="margin-top: 16px; display:none;"></div>
+    </section>
+
+    <!-- NEWS -->
+    <section id="news">
+      <h2 class="section-title">Новости</h2>
+      <div id="news-list"></div>
+    </section>
+
+    <!-- RADIO (LOCKED TO ATTACHED ARCHIVE TRACKS) -->
+    <section id="radio">
+      <div class="toolbar">
+        <h2 class="section-title" style="margin:0;">Виниловое радио // Вне альбома</h2>
+        <span style="color: var(--acid); font-size: 0.82rem;">ЗАГРУЗКА СВОИХ ТРЕКОВ ОТКЛЮЧЕНА</span>
+      </div>
+      <div class="radio-shell" id="radio-shell">
+        <div class="turntable">
+          <div class="vinyl-wrap">
+            <div class="vinyl" id="vinyl-disc">
+              <div class="vinyl-label">1MISSA<small style="font-size:0.55rem;">RADIO</small></div>
+            </div>
+            <div class="tonearm" id="tonearm"></div>
+          </div>
+          <div style="text-align:center;">
+            <div id="radio-now-title" style="font-weight:700; color:var(--acid);">1MISSA - safe my heart.mp3</div>
+            <div id="radio-time" style="color:var(--muted); font-size:0.8rem; margin-top:4px;">00:00 / 00:00</div>
+          </div>
+          <input type="range" id="radio-seek" min="0" max="1000" value="0" style="width:100%; accent-color:#ff0055;" />
+          <div class="actions">
+            <button class="btn" id="radio-prev">◀ Пред.</button>
+            <button class="btn primary" id="radio-play">▶ Играть</button>
+            <button class="btn" id="radio-next">След. ▶</button>
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; width:100%; font-size:0.8rem; color:var(--muted);">
+            Громкость
+            <input type="range" id="radio-vol" min="0" max="1" step="0.02" value="0.8" style="flex:1; accent-color:#22d3ee;" />
+          </label>
+        </div>
+
+        <div>
+          <div style="margin-bottom:10px; font-size:0.85rem; color:var(--accent-2);">ЭФИРНЫЙ ПЛЕЙЛИСТ (ТОЛЬКО АРХИВ)</div>
+          <div class="radio-list" id="radio-playlist"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FULLSCREEN RELEASE DATE -->
+  <div class="release-overlay" id="release-overlay">
+    <div style="color:var(--accent); letter-spacing:0.25em; margin-bottom:14px;">1MISSA — ОСТРОВ БЕСКОНЕЧНОЙ ПАРАНОЙИ</div>
+    <div class="release-date-big glitch-date">XX.XX.2027</div>
+    <button class="btn" id="close-release-btn" style="margin-top:28px;">Вернуться в архив</button>
+  </div>
+
+  <!-- NEWS TAKEOVER MODAL -->
+  <div class="modal-backdrop" id="news-modal">
+    <div class="modal-box">
+      <div class="badge">НОВОЕ ОПОВЕЩЕНИЕ</div>
+      <h3 id="modal-news-title" style="margin-bottom:8px;"></h3>
+      <p id="modal-news-body" style="color:var(--muted); margin-bottom:14px; line-height:1.55;"></p>
+      <div class="teaser-frame" style="margin-bottom:14px;">
+        <canvas id="modal-canvas" width="640" height="260"></canvas>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="modal-news-close">Принять и перенести в «Новости»</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARCHIVE MODAL -->
+  <div class="modal-backdrop" id="archive-modal">
+    <div class="modal-box">
+      <h3 style="margin-bottom:12px;">Секретный архив</h3>
+      <div id="archive-content" style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px;"></div>
+      <button class="btn" id="close-archive-btn">Закрыть</button>
+    </div>
+  </div>
+
+  <!-- AMBIENT SOUNDTRACK WIDGET -->
+  <div class="ambient-widget">
+    <button class="btn" id="ambient-toggle" style="padding:6px 10px;">▶ Drone</button>
+    <span id="ambient-label" style="color:var(--muted);">01. Маяк</span>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <audio id="radio-audio" preload="metadata"></audio>
+
+  <script>
+    // 1. Tracklist (20 encrypted tracks)
+    const FEAT_TRACKS = new Set([4, 7, 11, 14, 18, 20]);
+    const tracklistGrid = document.getElementById('tracklist-grid');
+    for (let i = 1; i <= 20; i++) {
+      const el = document.createElement('div');
+      el.className = 'track';
+      el.innerHTML = `<div><span class="num">${String(i).padStart(2, '0')}.</span> <strong>???</strong> ${FEAT_TRACKS.has(i) ? '<span class="feat">feat ???</span>' : ''}</div><span class="num">LOCKED</span>`;
+      el.addEventListener('click', () => showToast(`Трек #${i}: ДОСТУП ЗАКРЫТ до XX.XX.2027`));
+      tracklistGrid.appendChild(el);
+    }
+
+    // 2. Glitching release date
+    const CHARS = '0123456789X?';
+    setInterval(() => {
+      const pick = () => {
+        if (Math.random() < 0.65) return 'XX.XX.2027';
+        const r = () => CHARS[Math.floor(Math.random() * CHARS.length)];
+        return `${r()}${r()}.${r()}${r()}.202${Math.floor(Math.random() * 10)}`;
+      };
+      const val = pick();
+      document.querySelectorAll('.glitch-date').forEach(node => { node.textContent = val; });
+    }, 110);
+
+    // 3. Navigation
+    const sections = document.querySelectorAll('section');
+    const navBtns = document.querySelectorAll('.nav-btn');
+    function openSection(id) {
+      sections.forEach(s => s.classList.toggle('active', s.id === id));
+      navBtns.forEach(b => b.classList.toggle('active', b.dataset.section === id));
+    }
+    navBtns.forEach(b => b.addEventListener('click', () => openSection(b.dataset.section)));
+    document.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => openSection(b.dataset.jump)));
+
+    // Fullscreen release overlay
+    const releaseOverlay = document.getElementById('release-overlay');
+    document.getElementById('open-release-btn').addEventListener('click', () => releaseOverlay.classList.add('open'));
+    document.getElementById('cover-3d').addEventListener('click', () => releaseOverlay.classList.add('open'));
+    document.getElementById('close-release-btn').addEventListener('click', () => releaseOverlay.classList.remove('open'));
+
+    // 4. News + First-visit takeover
+    const NEWS = [
+      {
+        id: 'single-xx-02-2027',
+        date: 'XX.02.2027',
+        title: 'Первый сингл — XX.02.2027',
+        body: '1MISSA подтверждает выход первого сингла из цикла «Остров бесконечной паранойи». Сигнал уже зафиксирован в архиве.'
+      }
+    ];
+    const SEEN_KEY = '1missa_seen_news_v1';
+    function getSeenNews() {
+      try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); } catch { return []; }
+    }
+    function markNewsSeen(id) {
+      const seen = new Set(getSeenNews());
+      seen.add(id);
+      localStorage.setItem(SEEN_KEY, JSON.stringify([...seen]));
+      renderNews();
+    }
+    function renderNews() {
+      const seen = new Set(getSeenNews());
+      const unread = NEWS.filter(n => !seen.has(n.id));
+      document.getElementById('nav-news-dot').style.display = unread.length ? 'inline-block' : 'none';
+      const container = document.getElementById('news-list');
+      container.innerHTML = NEWS.map(n => `
+        <div class="news-card">
+          <div class="badge">${seen.has(n.id) ? 'В АРХИВЕ' : 'НОВОЕ'} // ${n.date}</div>
+          <h3 style="margin-bottom:8px;">${n.title}</h3>
+          <p style="color:var(--muted); margin-bottom:12px;">${n.body}</p>
+          <button class="btn" onclick="openNewsModal('${n.id}')">Пересмотреть промо-анонс</button>
+        </div>
+      `).join('');
+    }
+    let activeModalNewsId = null;
+    function openNewsModal(id) {
+      const item = NEWS.find(n => n.id === id);
+      if (!item) return;
+      activeModalNewsId = id;
+      document.getElementById('modal-news-title').textContent = item.title;
+      document.getElementById('modal-news-body').textContent = item.body;
+      document.getElementById('news-modal').classList.add('open');
+    }
+    document.getElementById('modal-news-close').addEventListener('click', () => {
+      if (activeModalNewsId) markNewsSeen(activeModalNewsId);
+      document.getElementById('news-modal').classList.remove('open');
+    });
+    renderNews();
+    const firstUnread = NEWS.find(n => !new Set(getSeenNews()).has(n.id));
+    if (firstUnread) setTimeout(() => openNewsModal(firstUnread.id), 350);
+
+    // 5. Promo teaser canvas + photo 1000108920.png
+    const teaserImg = new Image();
+    teaserImg.src = '1000108920.png';
+    const teaserCanvas = document.getElementById('teaser-canvas');
+    const tCtx = teaserCanvas.getContext('2d');
+    const modalCanvas = document.getElementById('modal-canvas');
+    const mCtx = modalCanvas.getContext('2d');
+    let teaserStart = performance.now();
+    document.getElementById('replay-teaser-btn').addEventListener('click', () => { teaserStart = performance.now(); });
+
+    function drawTeaser(ctx, w, h, t) {
+      ctx.fillStyle = '#050508';
+      ctx.fillRect(0, 0, w, h);
+      const p = ((t - teaserStart) % 9000) / 9000;
+      if (teaserImg.complete && teaserImg.naturalWidth > 0) {
+        const scale = 1.05 + p * 0.14;
+        const iw = w * scale;
+        const ih = h * scale;
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        ctx.filter = 'contrast(1.35) saturate(0.65)';
+        ctx.drawImage(teaserImg, (w - iw) / 2, (h - ih) / 2, iw, ih);
+        ctx.restore();
+      }
+      if (Math.random() < 0.22) {
+        const sy = Math.random() * h;
+        const sh = 6 + Math.random() * 24;
+        ctx.fillStyle = Math.random() < 0.5 ? 'rgba(225,29,72,0.35)' : 'rgba(34,211,238,0.35)';
+        ctx.fillRect(0, sy, w, sh);
+      }
+      ctx.fillStyle = '#ececf5';
+      ctx.font = 'bold 34px monospace';
+      ctx.fillText('1MISSA — ОСТРОВ БЕСКОНЕЧНОЙ ПАРАНОЙИ', 32, 66);
+      ctx.fillStyle = '#22d3ee';
+      ctx.font = '22px monospace';
+      ctx.fillText('ПЕРВЫЙ СИНГЛ: XX.02.2027  //  АЛЬБОМ: XX.XX.2027', 32, h - 36);
+    }
+
+    function loopCanvas(now) {
+      drawTeaser(tCtx, teaserCanvas.width, teaserCanvas.height, now);
+      drawTeaser(mCtx, modalCanvas.width, modalCanvas.height, now);
+      requestAnimationFrame(loopCanvas);
+    }
+    requestAnimationFrame(loopCanvas);
+
+    // 6. Mini-games + 4 rewards (no atmospheric words)
+    const REWARDS = {
+      credits: {
+        title: 'Участники создания альбома',
+        body: 'dj maag, 1MISSA, 17blessine, WAKE UP F1LTHY.'
+      },
+      waltz: {
+        title: 'Записка из зала',
+        body: 'Вальс который так и никто не станцевал))))'
+      },
+      map: {
+        title: 'Карта острова',
+        body: 'Секторы: Маяк 1MISSA • Бальный зал • Заброшенная студия • Зона отчуждения.'
+      },
+      teaserReward: {
+        title: 'Архивный промо-ролик',
+        body: 'Доступ к тизеру «Остров бесконечной паранойи» открыт во вкладке «Тизер».'
+      }
+    };
+    const GAMES = [
+      { id: 'credits', name: 'Дешифровка протокола', desc: 'Нажмите 3 раза для синхронизации досье.' },
+      { id: 'waltz', name: 'Ритм пустого зала', desc: 'Поймайте такт вальса 1-2-3.' },
+      { id: 'map', name: 'Сектор поиска', desc: 'Сканируйте координаты острова.' },
+      { id: 'teaserReward', name: 'Шумовой барьер', desc: 'Подавите помехи эфира.' }
+    ];
+    const REWARD_KEY = '1missa_rewards_v1';
+    let currentDiff = 'easy';
+    function getUnlocked() {
+      try { return new Set(JSON.parse(localStorage.getItem(REWARD_KEY) || '[]')); } catch { return new Set(); }
+    }
+    function updateSecretCount() {
+      document.getElementById('secret-count').textContent = getUnlocked().size;
+    }
+    function renderGames() {
+      const unlocked = getUnlocked();
+      document.getElementById('games-grid').innerHTML = GAMES.map(g => `
+        <div class="card">
+          <h3>${g.name}</h3>
+          <p>${g.desc} <br><small style="color:var(--accent-2);">Сложность: ${currentDiff.toUpperCase()} • ${unlocked.has(g.id) ? 'ОТКРЫТО' : 'ЗАКРЫТО'}</small></p>
+          <button class="btn primary" onclick="playGame('${g.id}')">Запустить</button>
+        </div>
+      `).join('');
+      updateSecretCount();
+    }
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentDiff = btn.dataset.diff;
+        document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('primary', b === btn));
+        renderGames();
+      });
+    });
+    function playGame(rewardId) {
+      const target = currentDiff === 'easy' ? 2 : currentDiff === 'medium' ? 4 : 6;
+      let count = 0;
+      const arena = document.getElementById('game-arena');
+      arena.style.display = 'block';
+      arena.innerHTML = `<h3 style="margin-bottom:8px;">Миссия (${currentDiff.toUpperCase()})</h3><p id="g-status" style="margin-bottom:12px;">Нажмите кнопку ${target} раз.</p><button class="btn primary" id="g-tap">СИГНАЛ (0/${target})</button>`;
+      document.getElementById('g-tap').addEventListener('click', () => {
+        count++;
+        document.getElementById('g-tap').textContent = `СИГНАЛ (${count}/${target})`;
+        if (count >= target) {
+          const set = getUnlocked();
+          set.add(rewardId);
+          localStorage.setItem(REWARD_KEY, JSON.stringify([...set]));
+          updateSecretCount();
+          renderGames();
+          arena.innerHTML = `<div class="badge">НАГРАДА ОТКРЫТА</div><h3>${REWARDS[rewardId].title}</h3><p>${REWARDS[rewardId].body}</p>`;
+        }
+      });
+    }
+    document.getElementById('open-archive-btn').addEventListener('click', () => {
+      const set = getUnlocked();
+      document.getElementById('archive-content').innerHTML = Object.entries(REWARDS).map(([k, v]) => `
+        <div class="card"><strong>${v.title}</strong><p style="margin:6px 0 0;">${set.has(k) ? v.body : 'Заблокировано — пройдите соответствующую мини-игру.'}</p></div>
+      `).join('');
+      document.getElementById('archive-modal').classList.add('open');
+    });
+    document.getElementById('close-archive-btn').addEventListener('click', () => document.getElementById('archive-modal').classList.remove('open'));
+    renderGames();
+
+    // 7. Ambient drone (Web Audio API)
+    let audioCtx = null, droneGain = null, droneOn = false;
+    document.getElementById('ambient-toggle').addEventListener('click', () => {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        droneGain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.value = 55;
+        filter.type = 'lowpass';
+        filter.frequency.value = 180;
+        droneGain.gain.value = 0.08;
+        osc.connect(filter);
+        filter.connect(droneGain);
+        droneGain.connect(audioCtx.destination);
+        osc.start();
+      }
+      droneOn = !droneOn;
+      droneGain.gain.setTargetAtTime(droneOn ? 0.08 : 0.0, audioCtx.currentTime, 0.15);
+      document.getElementById('ambient-toggle').textContent = droneOn ? '❚❚ Drone' : '▶ Drone';
+    });
+
+    // 8. Vinyl Radio (strictly attached archive tracks, no user upload)
+    const ARCHIVE_TRACKS = [
+      '1MISSA - safe my heart.mp3',
+      '01. GRIND PAYS.mp3',
+      '1MISSA - отравлюсь надеждой.mp3',
+      '1MISSA - до осени.mp3',
+      'wolkirz, 1MISSA - #NOBROKE.mp3',
+      '1. wolkirz, 1MISSA - RUSSIAN TODAY.mp3',
+      '1MISSA - психопат-романтик.mp3',
+      'пробнаяя.mp3',
+      'sbl pitch 2.mp3'
+    ];
+    let radioIdx = 0;
+    const radioAudio = document.getElementById('radio-audio');
+    const vinylDisc = document.getElementById('vinyl-disc');
+    const tonearm = document.getElementById('tonearm');
+    const radioShell = document.getElementById('radio-shell');
+
+    function playGlitchStatic() {
+      const ctx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx = ctx;
+      const len = ctx.sampleRate * 0.22;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      gain.gain.value = 0.14;
+      src.buffer = buf;
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      src.start();
+    }
+
+    function renderRadioList() {
+      document.getElementById('radio-playlist').innerHTML = ARCHIVE_TRACKS.map((name, idx) => `
+        <div class="radio-item ${idx === radioIdx ? 'active' : ''}" onclick="selectRadioTrack(${idx}, true)">
+          <span>${String(idx + 1).padStart(2, '0')}. ${name}</span>
+          <span>RADIO</span>
+        </div>
+      `).join('');
+    }
+
+    function selectRadioTrack(idx, autoPlay) {
+      radioIdx = (idx + ARCHIVE_TRACKS.length) % ARCHIVE_TRACKS.length;
+      radioShell.classList.remove('glitch-shake');
+      void radioShell.offsetWidth;
+      radioShell.classList.add('glitch-shake');
+      playGlitchStatic();
+      radioAudio.src = ARCHIVE_TRACKS[radioIdx];
+      document.getElementById('radio-now-title').textContent = ARCHIVE_TRACKS[radioIdx];
+      renderRadioList();
+      if (autoPlay) {
+        radioAudio.play().catch(() => showToast('Файл не найден рядом с index.html — проверьте путь к MP3'));
+      }
+    }
+
+    document.getElementById('radio-play').addEventListener('click', () => {
+      if (droneOn) {
+        droneOn = false;
+        droneGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
+        document.getElementById('ambient-toggle').textContent = '▶ Drone';
+      }
+      if (radioAudio.paused) {
+        radioAudio.play().catch(() => showToast('Положите прикреплённые MP3 рядом с index.html'));
+      } else {
+        radioAudio.pause();
+      }
+    });
+    document.getElementById('radio-prev').addEventListener('click', () => selectRadioTrack(radioIdx - 1, true));
+    document.getElementById('radio-next').addEventListener('click', () => selectRadioTrack(radioIdx + 1, true));
+    document.getElementById('radio-vol').addEventListener('input', e => { radioAudio.volume = Number(e.target.value); });
+
+    radioAudio.addEventListener('play', () => {
+      vinylDisc.classList.add('playing');
+      tonearm.classList.add('active');
+      document.getElementById('radio-play').textContent = '❚❚ Пауза';
+    });
+    radioAudio.addEventListener('pause', () => {
+      vinylDisc.classList.remove('playing');
+      tonearm.classList.remove('active');
+      document.getElementById('radio-play').textContent = '▶ Играть';
+    });
+    radioAudio.addEventListener('ended', () => selectRadioTrack(radioIdx + 1, true));
+
+    const radioSeek = document.getElementById('radio-seek');
+    radioAudio.addEventListener('timeupdate', () => {
+      if (!radioAudio.duration) return;
+      radioSeek.value = Math.floor((radioAudio.currentTime / radioAudio.duration) * 1000);
+      const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+      document.getElementById('radio-time').textContent = `${fmt(radioAudio.currentTime)} / ${fmt(radioAudio.duration)}`;
+    });
+    radioSeek.addEventListener('input', () => {
+      if (radioAudio.duration) radioAudio.currentTime = (radioSeek.value / 1000) * radioAudio.duration;
+    });
+
+    radioAudio.src = ARCHIVE_TRACKS[0];
+    renderRadioList();
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+  </script>
+</body>
+</html>
